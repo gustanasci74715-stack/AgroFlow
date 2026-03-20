@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>AgroFlow</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+ margin:0;
+ font-family:-apple-system;
+ background:linear-gradient(#020617,#0f172a);
+ color:white;
+}
+
+h1{text-align:center;padding:15px;}
+
+.box{
+ background:rgba(255,255,255,0.05);
+ margin:10px;
+ padding:15px;
+ border-radius:15px;
+}
+
+button{
+ background:#22c55e;
+ border:none;
+ padding:10px;
+ border-radius:10px;
+ width:100%;
+}
+
+input,select{
+ width:100%;
+ padding:10px;
+ margin:5px 0;
+ border-radius:10px;
+ border:none;
+}
+
+.screen{display:none;}
+
+#menu{
+ position:fixed;
+ bottom:0;
+ width:100%;
+ display:flex;
+ justify-content:space-around;
+ background:#000;
+ padding:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🌿 AgroFlow</h1>
+
+<!-- LOGIN -->
+<div id="auth">
+
+<h2 id="tituloAuth">Entrar</h2>
+
+<input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+
+<button onclick="acaoAuth()" id="botaoAuth">Entrar</button>
+
+<p onclick="trocarModo()">Criar conta</p>
+
+</div>
+
+<!-- APP -->
+<div id="app">
+
+<!-- HOME -->
+<div id="home" class="screen">
+<div class="box">Bem-vindo à app 🚀</div>
+</div>
+
+<!-- POMARES -->
+<div id="pomares" class="screen">
+
+<div class="box">
+<h2>🌳 Pomares</h2>
+
+<select id="tipo" onchange="mudarVariedades()">
+<option value="macieira">Macieira</option>
+<option value="pereira">Pereira</option>
+</select>
+
+<select id="variedade"></select>
+
+<button onclick="add()">Adicionar</button>
+
+<ul id="lista"></ul>
+
+</div>
+
+</div>
+
+<!-- DADOS -->
+<div id="dados" class="screen">
+
+<div class="box">
+<h2>📊 Produção</h2>
+<canvas id="grafico"></canvas>
+<button onclick="grafico()">Ver gráfico</button>
+</div>
+
+</div>
+
+<!-- SETTINGS -->
+<div id="settings" class="screen">
+
+<div class="box">
+<h2>⚙️ Definições</h2>
+
+<button onclick="ativarPro()">💎 Ativar PRO</button>
+
+<button onclick="window.open('https://buy.stripe.com/test')">
+💳 Pagar PRO
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- MENU -->
+<div id="menu">
+<button onclick="mostrar('home')">🏠</button>
+<button onclick="mostrar('pomares')">🌳</button>
+<button onclick="mostrar('dados')">📊</button>
+<button onclick="mostrar('settings')">⚙️</button>
+</div>
+
+<script>
+
+// LOGIN
+let modo="login";
+
+function trocarModo(){
+ if(modo==="login"){
+  modo="registo";
+  tituloAuth.textContent="Criar conta";
+  botaoAuth.textContent="Criar";
+ }else{
+  modo="login";
+ }
+}
+
+function acaoAuth(){
+
+ let users=JSON.parse(localStorage.getItem("users"))||[];
+
+ if(modo==="registo"){
+  users.push({user:email.value,pass:password.value});
+  localStorage.setItem("users",JSON.stringify(users));
+  alert("Conta criada");
+  return;
+ }
+
+ let ok=users.find(u=>u.user===email.value && u.pass===password.value);
+
+ if(ok){
+  auth.style.display="none";
+  app.style.display="block";
+  mostrar('home');
+ }
+}
+
+// MENU
+function mostrar(sec){
+ document.querySelectorAll(".screen").forEach(s=>s.style.display="none");
+ document.getElementById(sec).style.display="block";
+}
+
+// VARIEDADES
+function mudarVariedades(){
+ let tipo=document.getElementById("tipo").value;
+ let select=document.getElementById("variedade");
+
+ select.innerHTML="";
+
+ let lista= tipo==="macieira" ? ["Gala","Golden"] : ["Rocha"];
+
+ lista.forEach(v=>{
+  let opt=document.createElement("option");
+  opt.value=v;
+  opt.textContent=v;
+  select.appendChild(opt);
+ });
+}
+mudarVariedades();
+
+// ADD
+function add(){
+ let dados=JSON.parse(localStorage.getItem("pomares"))||[];
+
+ dados.push({
+  tipo:tipo.value,
+  variedade:variedade.value
+ });
+
+ localStorage.setItem("pomares",JSON.stringify(dados));
+ mostrarLista();
+}
+
+// LISTA
+function mostrarLista(){
+ lista.innerHTML="";
+ let dados=JSON.parse(localStorage.getItem("pomares"))||[];
+
+ dados.forEach(p=>{
+  lista.innerHTML+=`<li>${p.tipo} - ${p.variedade}</li>`;
+ });
+}
+
+// PRO
+function ativarPro(){
+ let confirmar=confirm("Queres PRO?");
+ if(confirmar){
+  localStorage.setItem("plano","pro");
+  alert("PRO ativo 🚀");
+ }
+}
+
+// GRÁFICO
+function grafico(){
+
+ if(localStorage.getItem("plano")!=="pro"){
+  alert("PRO necessário");
+  return;
+ }
+
+ let dados=JSON.parse(localStorage.getItem("pomares"))||[];
+
+ let nomes=dados.map(p=>p.variedade);
+ let valores=dados.map(()=>Math.random()*100);
+
+ new Chart(document.getElementById("grafico"),{
+  type:"bar",
+  data:{
+   labels:nomes,
+   datasets:[{data:valores}]
+  }
+ });
+}
+
+</script>
+
+</body>
+</html>
